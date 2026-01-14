@@ -1,0 +1,10 @@
+pandas
+scikit-learn
+joblib
+flask
+emoji
+inflect
+nltk
+contractions
+matplotlib
+seaborn

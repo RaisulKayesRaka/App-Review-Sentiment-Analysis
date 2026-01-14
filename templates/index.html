@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sentiment Analysis</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* ------------------------- */
+        /* --- THEME & VARIABLES --- */
+        /* ------------------------- */
+        :root {
+            --background-color: #f9fafb;
+            --text-color: #111827;
+            --text-light: #6b7280;
+            --card-background: #ffffff;
+            --border-color: #e5e7eb;
+            --primary-color: #3b82f6;
+            --primary-color-hover: #2563eb;
+            --shadow-color: rgba(0, 0, 0, 0.05);
+        }
+
+        /* -------------------- */
+        /* --- BASE STYLES --- */
+        /* -------------------- */
+        body {
+            font-family: 'Manrope', 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: var(--background-color);
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 1rem;
+            box-sizing: border-box;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        .container {
+            background: var(--card-background);
+            padding: 3rem;
+            border-radius: 24px;
+            box-shadow: 0 10px 40px var(--shadow-color);
+            text-align: center;
+            width: 100%;
+            max-width: 480px;
+            transition: transform 0.4s ease-out, box-shadow 0.4s ease-out, padding 0.3s;
+        }
+
+        h1 {
+            font-size: 2.25rem;
+            font-weight: 700;
+            margin: 0 0 0.5rem;
+            transition: font-size 0.3s;
+        }
+
+        p {
+            color: var(--text-light);
+            margin: 0 0 2.5rem;
+            font-size: 1.1rem;
+            font-weight: 400;
+            line-height: 1.5;
+            transition: font-size 0.3s;
+        }
+
+        /* -------------------- */
+        /* --- FORM ELEMENTS --- */
+        /* -------------------- */
+        .textarea-wrapper {
+            position: relative;
+            width: 100%;
+            margin-bottom: 0.5rem;
+        }
+
+        textarea {
+            width: 100%;
+            min-height: 120px;
+            padding: 1rem 2.5rem 1rem 1rem;
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            font-size: 1rem;
+            font-family: inherit;
+            background-color: var(--card-background);
+            color: var(--text-color);
+            box-sizing: border-box;
+            resize: none;
+            transition: border-color 0.3s, box-shadow 0.3s;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.15);
+        }
+
+        .clear-btn {
+            position: absolute;
+            top: 1rem; right: 1rem;
+            background: transparent; border: none;
+            color: var(--text-light); font-size: 1.25rem;
+            cursor: pointer; padding: 0;
+            opacity: 0; visibility: hidden;
+            transition: opacity 0.2s, visibility 0.2s, color 0.2s;
+        }
+
+        .clear-btn.visible { opacity: 1; visibility: visible; }
+        .clear-btn:hover { color: var(--text-color); }
+        
+        #charCounter {
+            font-size: 0.875rem;
+            color: var(--text-light);
+            text-align: right;
+            width: 100%;
+            margin-bottom: 1.5rem;
+            height: 1rem;
+        }
+
+        .analyze-btn {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 1rem 2rem;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            transition: background-color 0.3s, transform 0.2s, box-shadow 0.3s;
+        }
+        
+        .analyze-btn:hover:not(:disabled) {
+            background-color: var(--primary-color-hover);
+            box-shadow: 0 4px 15px rgba(59, 130, 246, 0.25);
+            transform: translateY(-2px);
+        }
+
+        .analyze-btn:disabled {
+            background-color: #9ca3af;
+            cursor: wait;
+        }
+        
+        /* -------------------- */
+        /* --- RESULT AREA --- */
+        /* -------------------- */
+        #result {
+            margin-top: 2rem;
+            min-height: 2rem;
+            font-size: 1.15rem;
+            font-weight: 600;
+            line-height: 1.5;
+            transition: opacity 0.5s ease-in-out;
+            opacity: 0;
+        }
+        
+        #result.visible { opacity: 1; }
+        .result-positive { color: #22c55e; }
+        .result-negative { color: #ef4444; }
+        .result-neutral { color: var(--text-light); }
+        .result-error { color: #f97316; }
+        
+        /* ------------------------- */
+        /* --- RESPONSIVE STYLES --- */
+        /* ------------------------- */
+        @media (max-width: 640px) {
+            .container {
+                padding: 2rem;
+            }
+
+            h1 {
+                font-size: 1.75rem;
+            }
+
+            p {
+                font-size: 1rem;
+                margin-bottom: 2rem;
+            }
+        }
+
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Sentiment Analysis</h1>
+        <p>Discover the emotional tone of any text.</p>
+        <form id="sentimentForm">
+            <div class="textarea-wrapper">
+                <textarea id="textInput" placeholder="Start typing here..." required></textarea>
+                <button type="button" id="clearBtn" class="clear-btn" title="Clear text">&times;</button>
+            </div>
+            <div id="charCounter"></div>
+            <button type="submit" class="analyze-btn" id="analyzeBtn">Analyze</button>
+        </form>
+        <div id="result"></div>
+    </div>
+
+    <script>
+        // --- DOM Element Selection ---
+        const textInput = document.getElementById('textInput');
+        const charCounter = document.getElementById('charCounter');
+        const clearBtn = document.getElementById('clearBtn');
+        const analyzeBtn = document.getElementById('analyzeBtn');
+        const sentimentForm = document.getElementById('sentimentForm');
+        const resultDiv = document.getElementById('result');
+
+        // --- FORM LOGIC ---
+        textInput.addEventListener('input', () => {
+            const count = textInput.value.length;
+            charCounter.textContent = count > 0 ? `${count} characters` : '';
+            clearBtn.classList.toggle('visible', count > 0);
+        });
+
+        clearBtn.addEventListener('click', () => {
+            textInput.value = '';
+            textInput.dispatchEvent(new Event('input'));
+            textInput.focus();
+        });
+
+        sentimentForm.addEventListener('submit', function(event) {
+            event.preventDefault();
+            
+            analyzeBtn.disabled = true;
+            analyzeBtn.textContent = 'Analyzing...';
+            resultDiv.classList.remove('visible');
+
+            fetch('/predict', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ text: textInput.value }),
+            })
+            .then(response => {
+                if (!response.ok) throw new Error(`Network response was not ok: ${response.statusText}`);
+                return response.json();
+            })
+            .then(data => {
+                setTimeout(() => {
+                    if (data.sentiment) {
+                        const sentiment = data.sentiment.toLowerCase();
+                        resultDiv.textContent = `Sentiment: ${sentiment.charAt(0).toUpperCase() + sentiment.slice(1)}`;
+                        
+                        let sentimentClass = { positive: 'result-positive', negative: 'result-negative' }[sentiment] || 'result-neutral';
+                        resultDiv.className = `visible ${sentimentClass}`;
+                    } else {
+                        resultDiv.textContent = 'Error: ' + (data.error || 'Prediction failed.');
+                        resultDiv.className = 'visible result-error';
+                    }
+                }, 100);
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                setTimeout(() => {
+                    resultDiv.textContent = 'An error occurred. Please try again.';
+                    resultDiv.className = 'visible result-error';
+                }, 100);
+            })
+            .finally(() => {
+                analyzeBtn.disabled = false;
+                analyzeBtn.textContent = 'Analyze';
+            });
+        });
+    </script>
+</body>
+</html>
